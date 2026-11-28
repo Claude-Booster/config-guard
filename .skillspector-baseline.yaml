@@ -1,0 +1,75 @@
+# SkillSpector baseline for config-guard (accepted findings outside the submitted skill files; see reasons).
+# Evidence-bound: regenerate/re-review after changing the flagged code.
+# Use: skillspector scan . --baseline .skillspector-baseline.yaml
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:267314fd4d5417f421d050cb362fcbd907b827c01cce8659719628b28147f0da
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:596e69b6a8e7b7f278008831f73cbea485db291464f12acb5d50d1bb0a428791
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:96fd8f60b1460b6af3035d0835f2721e5dd0dcf49d2f39ca3f9992c0dac6605b
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:c8df243054823b24389173c5e8c0ea2ef43fe9109b4a83e490426594a170a031
+  rule_id: E2
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
+- hash: sha256:9e6267ec6f78c1c482062d3feb616f7772b54a32de8b9847fc9c0775d6bdbce5
+  rule_id: E2
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
+- hash: sha256:d294cc379939b12f64aafe4693eaea8910192814afbf7ce4339b0af1cdfcc654
+  rule_id: E2
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
+- hash: sha256:d368f02529acd66d38753848845eec33346335f12d7ee9430d5d929681da1773
+  rule_id: PE3
+  file: .githooks/pre-commit
+  reason: 'Shared commit-guard scaffolding (not part of the skill); the flagged text is a secret-file name the hook blocks from commits'
+- hash: sha256:865e030bbd88f3dc54ce4d8223519345917cec693ea620c79253f418a147d94a
+  rule_id: SC2
+  file: scripts/test_config_guard.py
+  reason: 'Test fixture: a deliberately hostile hook command string that the tool must report; never executed'
+- hash: sha256:57f0e90a9ca1c1415189a5a1e46caecbd2eb43dd338e74e2afffdedbd43c3ad7
+  rule_id: SC9
+  file: .githooks/commit-msg
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:860be13ecce0dc83631a9a00684f4846f4aec07ea15ed1c0ae8d4c7995a8dbf1
+  rule_id: SC9
+  file: .githooks/pre-commit
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:f8b2bc0601e50c984702d7186a443713cd64967f1a979f91a2eb87b7bc77d941
+  rule_id: SC9
+  file: .githooks/pre-push
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:e88c5152f007f836e6ac19d80f88e1fd922192b043a70c391e6d37a054a20c19
+  rule_id: SC9
+  file: .githooks/setup-hooks.ps1
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:8fc02dbbf97538d4545314ce50cfbe3f4ed085ce2ee2f323d1345c3ec196a5c9
+  rule_id: SC9
+  file: .githooks/setup-hooks.sh
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:282aa67f2a0863eed67c27530e69b8a436950fe29450d8336837e846495b19cb
+  rule_id: SC9
+  file: .githooks/tag
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:603c59b81a309a5fb4dce2a48489bb743c85c99d698241284f6c9fbbbcbcfff8
+  rule_id: SC9
+  file: .githooks/test-hooks.sh
+  reason: 'Shared commit-guard hook script (not part of the skill); flagged only for being a hook file'
+- hash: sha256:3600213488faf36cf153704cfe7abcafc75e9691fd4057c3f6da60a73209c5ac
+  rule_id: TM2
+  file: .githooks/test-hooks.sh
+  reason: 'Shared commit-guard hook self-test; cleans its own temp directory; not part of the skill'
+- hash: sha256:dcafd936da5a1bed206548870ba375bffedfa7d8038413c126ba835a19b13f1d
+  rule_id: TM1
+  file: .github/workflows/verify.yml
+  reason: 'Shared CI workflow comment explaining why server-side verification exists; it does not run that flag'
