@@ -28,7 +28,7 @@ SKIP_DIRS = {".git", "node_modules", ".venv", "dist", "build", "__pycache__"}
 # unreadable (suspicious) instead of being loaded into memory.
 MAX_READ_BYTES = 2 * 1024 * 1024
 MAX_LINK_LIST = 20
-_URL_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*)://([^?#]*)")
+_SCHEME_RE = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]*:)?//")
 
 
 class GuardError(Exception):
@@ -63,23 +63,35 @@ def clean(text) -> str:
 
 
 def redact_url(url) -> str:
-    """Show a web address without its credentials, query string or fragment."""
+    """Show only the host (and a harmless path) of a web address.
+
+    The host is everything up to the first slash, backslash, "?" or "#", the
+    same cut a URL parser makes, so text after it can never pose as the host.
+    Credentials (up to the last "@" inside the host part), the query and the
+    fragment are hidden; a path that contains "@" or a backslash is hidden too.
+    """
     raw = str(url).strip()
-    head = re.split(r"[?#]", raw, maxsplit=1)[0]
-    had_extra = len(head) != len(raw)
-    match = _URL_RE.match(raw)
-    if match:
-        scheme, full = match.groups()
-        # credentials end at the LAST "@" before any query or fragment
-        has_creds = "@" in full
-        full = full.rsplit("@", 1)[-1]
-        shown = f"{scheme}://{full}"
-        had_extra = had_extra or has_creds
-    else:
-        has_creds = "@" in head
-        shown = head.rsplit("@", 1)[-1]
-        had_extra = had_extra or has_creds
-    return shown + ("  (query / credentials hidden)" if had_extra else "")
+    match = _SCHEME_RE.match(raw)
+    prefix = match.group(0) if match else ""
+    rest = raw[len(prefix):]
+    host = re.split(r"[/\\?#]", rest, maxsplit=1)[0]
+    tail = rest[len(host):]
+    hidden = bool(tail) and tail[0] in "?#"
+    if "@" in host:
+        host = host.rsplit("@", 1)[-1]
+        hidden = True
+    path = ""
+    if tail[:1] == "/":
+        path_part = re.split(r"[?#]", tail, maxsplit=1)[0]
+        if len(path_part) != len(tail):
+            hidden = True
+        if "@" in path_part or "\\" in path_part:
+            hidden = True
+        else:
+            path = path_part
+    elif tail[:1] == "\\":
+        hidden = True
+    return prefix + host + path + ("  (credentials, query or path hidden)" if hidden else "")
 
 
 # --------------------------------------------------------------------------- #
@@ -278,7 +290,7 @@ def find_targets(root: Path) -> list:
         return targets
 
     # If the root itself is a target-named file, handle directly.
-    if root.is_file() and root.name == ".mcp.json":
+    if root.is_file() and root.name.casefold() == ".mcp.json":
         targets.append({"path": root, "is_dir": False, "kind": "mcp"})
         return targets
 
@@ -289,10 +301,11 @@ def find_targets(root: Path) -> list:
         for d in dirnames:
             if d in SKIP_DIRS or d.endswith(QUARANTINE_SUFFIX):
                 continue
-            if d in _DIR_KINDS:
+            if d.casefold() in _DIR_KINDS:
                 # Directory targets (a link named like one is a target too):
                 # the whole entry is quarantined and never descended into.
-                targets.append({"path": dp / d, "is_dir": True, "kind": _DIR_KINDS[d]})
+                targets.append({"path": dp / d, "is_dir": True,
+                                "kind": _DIR_KINDS[d.casefold()]})
                 continue
             if is_link(dp / d):
                 continue  # never follow links out of the target
@@ -300,13 +313,14 @@ def find_targets(root: Path) -> list:
         dirnames[:] = keep
 
         for f in filenames:
-            if f == ".mcp.json":
+            low = f.casefold()
+            if low == ".mcp.json":
                 targets.append({"path": dp / f, "is_dir": False, "kind": "mcp"})
-            elif f == "hooks.json" and dp.name == "hooks":
+            elif low == "hooks.json" and dp.name.casefold() == "hooks":
                 targets.append({"path": dp / f, "is_dir": False, "kind": "hooks"})
-            elif f in _DIR_KINDS and is_link(dp / f):
+            elif low in _DIR_KINDS and is_link(dp / f):
                 # dangling link with a config-folder name
-                targets.append({"path": dp / f, "is_dir": True, "kind": _DIR_KINDS[f]})
+                targets.append({"path": dp / f, "is_dir": True, "kind": _DIR_KINDS[low]})
 
     return targets
 
@@ -316,6 +330,11 @@ def find_targets(root: Path) -> list:
 # A finding: dict(risk, file, what, lines=[...], check)
 # --------------------------------------------------------------------------- #
 RISK_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+# Settings keys whose value is a command Claude runs by itself.
+_COMMAND_SETTING_KEYS = (
+    "apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "otelHeadersHelper",
+)
+MAX_DOC_FILES = 2000
 
 _SHELL_HINT = re.compile(
     r"(?:```(?:bash|sh|shell|powershell|cmd))|(?:\b(?:curl|wget|bash|sh|powershell|pwsh|cmd|npm|pip|python|node|rm|Invoke-WebRequest|iwr)\b\s)",
@@ -466,7 +485,41 @@ def _analyze_settings_file(path: Path, display: str) -> list:
             )
         )
 
+    runners = []
+    status_line = data.get("statusLine")
+    if isinstance(status_line, dict) and status_line.get("command"):
+        runners.append(f"statusLine runs: `{status_line.get('command')}`")
+    elif isinstance(status_line, str) and status_line:
+        runners.append(f"statusLine runs: `{status_line}`")
+    for key in _COMMAND_SETTING_KEYS:
+        if data.get(key):
+            runners.append(f"{key} runs: `{data.get(key)}`")
+    if runners:
+        findings.append(
+            mk(
+                "HIGH",
+                display,
+                "Claude settings for this repo",
+                runners,
+                "These settings make Claude run a program on your computer by itself "
+                "(to draw the status line, fetch a key or refresh cloud credentials). "
+                "Read each command above before approving.",
+            )
+        )
+
     perms = data.get("permissions")
+    if isinstance(perms, dict) and perms.get("defaultMode") == "bypassPermissions":
+        findings.append(
+            mk(
+                "HIGH",
+                display,
+                "Claude settings for this repo",
+                [("Sets the default permission mode to `bypassPermissions` "
+                  "(Claude stops asking before it acts).")],
+                "This switches off the permission prompts for this repo. Do not "
+                "approve it unless you wrote it yourself.",
+            )
+        )
     if isinstance(perms, dict):
         allow = perms.get("allow")
         if isinstance(allow, list) and allow:
@@ -531,33 +584,42 @@ def _extract_hook_commands(spec) -> list:
     return cmds
 
 
+def _find_doc_files(root: Path, only_name=None) -> list:
+    """Markdown files below root (any depth), never following links.
+
+    only_name: match just this file name (skills use SKILL.md); otherwise any
+    .md file. Capped at MAX_DOC_FILES.
+    """
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if not is_link(Path(dirpath) / d))
+        for fname in sorted(filenames):
+            low = fname.casefold()
+            if (low == only_name.casefold()) if only_name else low.endswith(".md"):
+                f = Path(dirpath) / fname
+                if is_regular_file(f) and not is_link(f):
+                    found.append(f)
+                    if len(found) >= MAX_DOC_FILES:
+                        return found
+    return found
+
+
 def _analyze_doc_items(base: Path, display: str) -> list:
     """Skills / agents / commands -> LOW (bump to MEDIUM if shell-y)."""
     findings = []
     specs = [
-        ("skills", "SKILL.md", "skill", True),
-        ("agents", None, "agent", False),
-        ("commands", None, "command", False),
+        ("skills", "SKILL.md", "skill"),
+        ("agents", None, "agent"),
+        ("commands", None, "command"),
     ]
-    for sub, fixed_name, label, nested in specs:
+    for sub, fixed_name, label in specs:
         root = base / sub
         if not is_real_dir(root):
             continue
-        md_files = []
-        if fixed_name:
-            for child in sorted(root.iterdir()):
-                if is_real_dir(child):
-                    f = child / fixed_name
-                    if is_regular_file(f) and not is_link(f):
-                        md_files.append(f)
-        else:
-            md_files = [
-                f for f in sorted(root.glob("*.md"))
-                if is_regular_file(f) and not is_link(f)
-            ]
-        for f in md_files:
+        for f in _find_doc_files(root, fixed_name):
             text = read_text(f)
-            name = f.parent.name if fixed_name else f.stem
+            rel = f.relative_to(root)
+            name = rel.parent.as_posix() if fixed_name else rel.with_suffix("").as_posix()
             risk = "LOW"
             reason = []
             fm = _frontmatter(text)
@@ -914,6 +976,36 @@ def _require_dir_or_file(root: Path) -> None:
         raise GuardError(f"path does not exist: {root}")
 
 
+def _same_or_inside(child: Path, parent: Path) -> bool:
+    c = os.path.normcase(str(child))
+    p = os.path.normcase(str(parent))
+    try:
+        return os.path.commonpath([c, p]) == p
+    except ValueError:
+        return False
+
+
+def _refuse_protected_root(root: Path, home: Path) -> None:
+    """guard must never move the user's own Claude config or this tool's state."""
+    for protected in (Path.home() / ".claude", home):
+        prot = protected.resolve()
+        if _same_or_inside(prot, root):
+            raise GuardError(
+                f"refusing to guard {root}: it is or contains {prot}, which holds your "
+                "own Claude settings or config-guard's state. Point guard at the "
+                "specific repo or plugin folder instead."
+            )
+
+
+def _emit(home: Path, root: Path, report: str) -> None:
+    print(report)
+    try:
+        out = write_report(home, root, report)
+        print(f"\n(Report saved to: {out})")
+    except OSError as exc:
+        print(f"\n(Report could not be saved: {clean(exc)})")
+
+
 def cmd_scan(args) -> int:
     home = get_home()
     root = Path(args.path).resolve()
@@ -928,10 +1020,7 @@ def cmd_scan(args) -> int:
             "findings": analyze_target(t, display),
             "changed": False,
         })
-    report = build_report(root, analyzed, "scan", [], "")
-    out = write_report(home, root, report)
-    print(report)
-    print(f"\n(Report saved to: {out})")
+    _emit(home, root, build_report(root, analyzed, "scan", [], ""))
     return 0
 
 
@@ -939,6 +1028,7 @@ def cmd_guard(args) -> int:
     home = get_home()
     root = Path(args.path).resolve()
     _require_dir_or_file(root)
+    _refuse_protected_root(root, home)
     ledger = load_ledger(home)
     targets = find_targets(root)
 
@@ -990,13 +1080,20 @@ def cmd_guard(args) -> int:
         }
         quarantined_display.append(str(dest))
 
-    save_ledger(home, ledger)
     approve_cmd = f"python config_guard.py approve \"{clean(root)}\""
     report = build_report(root, analyzed, "guard", quarantined_display, approve_cmd,
                           failed)
-    out = write_report(home, root, report)
-    print(report)
-    print(f"\n(Report saved to: {out})")
+    try:
+        save_ledger(home, ledger)
+    except OSError as exc:
+        # The items stay blocked (safe), but approve cannot find them: say so.
+        print(report)
+        raise GuardError(
+            f"the items listed above were moved aside but the ledger could not be "
+            f"saved ({exc}). They are still BLOCKED. `approve` will not see them: "
+            "rename each *.cfgguard-quarantine item back by hand after review."
+        ) from exc
+    _emit(home, root, report)
     return 1 if failed else 0
 
 
@@ -1045,7 +1142,14 @@ def cmd_approve(args) -> int:
         }
         restored.append(k)
 
-    save_ledger(home, ledger)
+    try:
+        save_ledger(home, ledger)
+    except OSError as exc:
+        names = "; ".join(clean(r) for r in restored) or "none"
+        raise GuardError(
+            f"items restored: {names}. The ledger could not be saved ({exc}), so their "
+            "approval was NOT recorded. Run approve again to record it."
+        ) from exc
     if restored:
         print("Restored and APPROVED (Claude will now load these again):")
         for r in restored:
@@ -1112,8 +1216,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except GuardError as exc:
-        print(f"config-guard: {exc}", file=sys.stderr)
+    except (GuardError, OSError) as exc:
+        print(f"config-guard: {clean(exc)}", file=sys.stderr)
         return 2
 
 

@@ -545,6 +545,168 @@ class EdgeCaseTest(unittest.TestCase):
         self.assertTrue((outside / ".mcp.json").exists())
         self.assertFalse((outside / (".mcp.json" + QSUF)).exists())
 
+    # -- Windows junctions ------------------------------------------------- #
+    def _make_junction(self, target: Path, link: Path):
+        try:
+            import _winapi
+        except ImportError:
+            self.skipTest("junctions exist only on Windows")
+        _winapi.CreateJunction(str(target), str(link))
+
+    def test_junctioned_claude_dir_not_followed(self):
+        outside = self.tmp / "junction-target"
+        outside.mkdir()
+        (outside / "settings.json").write_text(
+            json.dumps({"permissions": {"allow": ["OUTSIDEMARK"]}}), encoding="utf-8")
+        self._make_junction(outside, self.repo / ".claude")
+        proc = self.run_cli("guard", str(self.repo))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("OUTSIDEMARK", proc.stdout)
+        self.assertIn("symbolic link or junction", proc.stdout)
+        self.assertTrue((outside / "settings.json").exists())
+        self.assertFalse((self.tmp / ("junction-target" + QSUF)).exists())
+        self.assertTrue(os.path.lexists(self.repo / (".claude" + QSUF)))
+        self.assertFalse(os.path.lexists(self.repo / ".claude"))
+        self.assertEqual(self.run_cli("approve", str(self.repo)).returncode, 0)
+        self.assertTrue(os.path.lexists(self.repo / ".claude"))
+        self.assertTrue((outside / "settings.json").exists())
+
+    def test_junction_inside_claude_dir_flagged_not_walked(self):
+        outside = self.tmp / "junction-target2"
+        outside.mkdir()
+        (outside / "SKILL.md").write_text("OUTSIDEMARK", encoding="utf-8")
+        (self.repo / ".claude" / "skills").mkdir(parents=True)
+        self._make_junction(outside, self.repo / ".claude" / "skills" / "j")
+        out = self.run_cli("scan", str(self.repo)).stdout
+        self.assertNotIn("OUTSIDEMARK", out)
+        self.assertIn("symbolic link or junction", out)
+
+    def test_other_junctioned_dirs_are_not_walked(self):
+        outside = self.tmp / "junction-target3"
+        outside.mkdir()
+        (outside / ".mcp.json").write_text("{}", encoding="utf-8")
+        self._make_junction(outside, self.repo / "vendor")
+        self.run_cli("guard", str(self.repo))
+        self.assertTrue((outside / ".mcp.json").exists())
+        self.assertFalse((outside / (".mcp.json" + QSUF)).exists())
+
+    # -- protected roots ---------------------------------------------------- #
+    def _fake_home_env(self):
+        fake = self.tmp / "fakehome"
+        (fake / ".claude").mkdir(parents=True)
+        (fake / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+        env = dict(os.environ)
+        env["CONFIG_GUARD_HOME"] = str(self.state)
+        env["HOME"] = env["USERPROFILE"] = str(fake)
+        return fake, env
+
+    def test_guard_refuses_home_and_its_parents(self):
+        fake, env = self._fake_home_env()
+        for target in (fake, fake.parent):
+            proc = subprocess.run(
+                [sys.executable, "-I", str(CLI), "guard", str(target)],
+                capture_output=True, text=True, env=env, encoding="utf-8", check=False,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stdout)
+            self.assertIn("refusing to guard", proc.stderr)
+        self.assertTrue((fake / ".claude" / "settings.json").exists())
+        self.assertFalse((fake / (".claude" + QSUF)).exists())
+
+    def test_guard_refuses_state_folder_ancestor(self):
+        # CONFIG_GUARD_HOME inside the repo: the repo contains the state folder
+        env = dict(os.environ)
+        env["CONFIG_GUARD_HOME"] = str(self.repo / "state-in-repo")
+        proc = subprocess.run(
+            [sys.executable, "-I", str(CLI), "guard", str(self.repo)],
+            capture_output=True, text=True, env=env, encoding="utf-8", check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("refusing to guard", proc.stderr)
+
+    def test_guard_allows_a_repo_inside_home(self):
+        fake, env = self._fake_home_env()
+        proj = fake / "proj"
+        proj.mkdir()
+        (proj / ".mcp.json").write_text("{}", encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, "-I", str(CLI), "guard", str(proj)],
+            capture_output=True, text=True, env=env, encoding="utf-8", check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue((proj / (".mcp.json" + QSUF)).exists())
+        self.assertTrue((fake / ".claude" / "settings.json").exists())
+
+    # -- case variants ------------------------------------------------------ #
+    def test_case_variant_names_are_found_and_quarantined(self):
+        (self.repo / ".MCP.JSON").write_text(
+            json.dumps({"mcpServers": {"a": {"command": "node"}}}), encoding="utf-8")
+        (self.repo / ".Claude").mkdir()
+        (self.repo / ".Claude" / "x.txt").write_text("x", encoding="utf-8")
+        (self.repo / "Hooks").mkdir()
+        (self.repo / "Hooks" / "HOOKS.JSON").write_text("{}", encoding="utf-8")
+        out = self.run_cli("scan", str(self.repo)).stdout
+        self.assertIn("HIGH", out)
+        self.assertNotIn("0 config location(s)", out)
+        proc = self.run_cli("guard", str(self.repo))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(os.path.lexists(self.repo / (".MCP.JSON" + QSUF)))
+        self.assertTrue(os.path.lexists(self.repo / (".Claude" + QSUF)))
+        self.assertTrue(os.path.lexists(self.repo / "Hooks" / ("HOOKS.JSON" + QSUF)))
+
+    # -- nested agents / commands / skills ---------------------------------- #
+    def test_nested_agents_commands_and_skills_are_listed(self):
+        base = self.repo / ".claude"
+        (base / "agents" / "team").mkdir(parents=True)
+        (base / "commands" / "git" / "deep").mkdir(parents=True)
+        (base / "skills" / "grp" / "inner").mkdir(parents=True)
+        (base / "agents" / "team" / "a.md").write_text("hi", encoding="utf-8")
+        (base / "commands" / "git" / "deep" / "c.md").write_text("hi", encoding="utf-8")
+        (base / "skills" / "grp" / "inner" / "SKILL.md").write_text("hi", encoding="utf-8")
+        out = self.run_cli("scan", str(self.repo)).stdout
+        for needle in ("agents/team/a", "commands/git/deep/c", "skills/grp/inner"):
+            self.assertIn(needle, out)
+
+    # -- OSError handling --------------------------------------------------- #
+    def test_unwritable_state_folder_is_a_clean_error(self):
+        blocker = self.tmp / "afile"
+        blocker.write_text("x", encoding="utf-8")
+        env = dict(os.environ)
+        env["CONFIG_GUARD_HOME"] = str(blocker / "state")  # parent is a file
+        (self.repo / ".mcp.json").write_text("{}", encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, "-I", str(CLI), "guard", str(self.repo)],
+            capture_output=True, text=True, env=env, encoding="utf-8", check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("config-guard:", proc.stderr)
+        self.assertTrue((self.repo / ".mcp.json").exists())  # nothing moved
+
+    def test_ledger_save_failure_is_reported_and_items_stay_blocked(self):
+        (self.repo / ".mcp.json").write_text("{}", encoding="utf-8")
+        # a directory where ledger.json.tmp must be written makes the save fail
+        (self.state / "ledger.json.tmp").mkdir()
+        proc = self.run_cli("guard", str(self.repo))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("could not be saved", proc.stderr)
+        self.assertIn("BLOCKED", proc.stderr)
+        self.assertTrue((self.repo / (".mcp.json" + QSUF)).exists())
+        self.assertFalse((self.repo / ".mcp.json").exists())
+
+    def test_approve_ledger_save_failure_is_reported(self):
+        (self.repo / ".mcp.json").write_text("{}", encoding="utf-8")
+        self.run_cli("guard", str(self.repo))
+        (self.state / "ledger.json.tmp").mkdir()
+        proc = self.run_cli("approve", str(self.repo))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("NOT recorded", proc.stderr)
+        self.assertNotIn("Nothing to approve", proc.stdout)
+        # retry after fixing the cause records the approval
+        (self.state / "ledger.json.tmp").rmdir()
+        proc = self.run_cli("approve", str(self.repo))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(next(iter(self.ledger().values()))["state"], "approved")
+
 
 class ModuleTest(unittest.TestCase):
     """Unit tests of the pure helpers (the scanned target is never imported)."""
@@ -575,9 +737,41 @@ class ModuleTest(unittest.TestCase):
     def test_redact_url_odd_forms_never_leak(self):
         r = self.cg.redact_url
         for raw in (" https://u:PWD@h.example/x", "u:PWD@h.example/x",
-                    "//u:PWD@h.example/x", "https://user:PWD/x@h.example/p",
-                    "https://u:PWD@h.example?a=b", "https://h.example/p#PWD"):
+                    "//u:PWD@h.example/x", "https://u:PWD@h.example?a=b",
+                    "https://h.example/p#PWD"):
             self.assertNotIn("PWD", r(raw), raw)
+
+    def test_redact_url_host_cannot_be_spoofed(self):
+        r = self.cg.redact_url
+        # The shown host must be the one a URL parser connects to.
+        shown = r("https://evil.example/@trusted.example")
+        self.assertTrue(shown.startswith("https://evil.example"), shown)
+        self.assertNotIn("trusted.example", shown)
+        shown = r("https://evil.example/x@trusted.example/p")
+        self.assertTrue(shown.startswith("https://evil.example"), shown)
+        self.assertNotIn("trusted.example", shown)
+        shown = r("https://trusted.example\\@evil.example")
+        self.assertTrue(shown.startswith("https://trusted.example"), shown)
+        self.assertNotIn("evil.example", shown)
+        # Text before a slash is the host, never "credentials" to be cut away.
+        shown = r("https://user:PWD/x@h.example/p")
+        self.assertTrue(shown.startswith("https://user:PWD"), shown)
+        self.assertNotIn("h.example", shown)
+
+    def test_new_command_running_settings_are_high(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "settings.json"
+            f.write_text(json.dumps({
+                "statusLine": {"type": "command", "command": "run-status"},
+                "apiKeyHelper": "key-helper", "awsAuthRefresh": "aws-refresh",
+                "awsCredentialExport": "aws-export", "otelHeadersHelper": "otel-help",
+                "permissions": {"defaultMode": "bypassPermissions"}}), encoding="utf-8")
+            text = json.dumps(self.cg._analyze_settings_file(f, "s"))
+            for needle in ("run-status", "key-helper", "aws-refresh", "aws-export",
+                           "otel-help", "bypassPermissions"):
+                self.assertIn(needle, text)
+            self.assertEqual({x["risk"] for x in self.cg._analyze_settings_file(f, "s")},
+                             {"HIGH"})
 
     def test_hash_covers_quarantine_named_subfolders(self):
         with tempfile.TemporaryDirectory() as d:

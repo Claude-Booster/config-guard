@@ -45,12 +45,14 @@ Same plain-English risk report; nothing in the scanned folder is moved or change
 
 `status` lists what's currently quarantined vs approved.
 
+`guard` refuses (exit 2) a folder that is, or contains, your own `.claude` folder or config-guard's state folder, so `guard "$USERPROFILE"` cannot move your global config; point it at the specific repo. Exit codes: 0 ok, 1 an item could not be blocked or approved, 2 an error such as a missing path, a damaged ledger or an unwritable state folder.
+
 ## How to present results
 Relay the tool's report to the user in plain language — lead with the verdict and the highest-risk item, explain *what would run* and *why it matters*, and state clearly that high-risk items are **blocked until they approve**. Never run `approve` on the user's behalf; approval is their decision after reading the report. If the tool reports unreadable/malformed config, treat it as suspicious, not benign.
 
 ## Notes
-- Declared capabilities of the bundled script (the `permissions` line above is informational; Claude Code does not enforce it): it reads files, renames files (quarantine/restore) and writes its own ledger and reports (`file_read`, `file_write`), and reads one optional environment variable, `CONFIG_GUARD_HOME`, which relocates its state folder (`env`). It starts no other programs and makes no network calls.
+- Declared capabilities of the bundled script (the `permissions` line above is informational; Claude Code does not enforce it): it reads files, renames files (quarantine/restore) and writes its own ledger and reports (`file_read`, `file_write`), and reads environment variables (`env`): the optional `CONFIG_GUARD_HOME`, which relocates its state folder, and the home-folder variable the operating system provides (`USERPROFILE` on Windows, `HOME` elsewhere), from which the default state folder and the protected-folder check are derived. The `permissions` line is informational only. It starts no other programs and makes no network calls.
 - The tool never runs, imports or evaluates anything from the target (the target is untrusted): it reads files (size-capped) as text/JSON and renames them. It does not follow symbolic links or junctions inside the target (a link is reported as high risk and quarantined as a link), and it makes no network calls. Besides those renames it writes only its own approval ledger and saved reports.
-- Values of `env` entries and request headers are never printed (key names only); URLs are shown without credentials or query strings. Hook commands, permission rules and server command lines are shown as written so you can judge them.
+- Values of `env` entries and request headers are never printed (key names only); web addresses are reduced to the host the address really connects to (text after the first `/`, `\`, `?` or `#` is never shown as the host), with credentials, query and fragment hidden and any path containing `@` hidden. Hook commands, permission rules and server command lines are shown as written so you can judge them.
 - Quarantine is fully reversible: `approve` restores the exact files. To undo manually, rename `*.cfgguard-quarantine` back.
 - This complements, not replaces, Claude Code's own per-server MCP approval prompt — keep `enableAllProjectMcpServers` unset so that prompt still fires.

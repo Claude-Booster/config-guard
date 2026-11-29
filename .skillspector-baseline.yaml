@@ -5,27 +5,55 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:267314fd4d5417f421d050cb362fcbd907b827c01cce8659719628b28147f0da
+- hash: sha256:bbbbfcca5e1df2f6d8271fcddd6c8a45ca50b21f3ea13ba1c0a9f9a35f9f7388
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:596e69b6a8e7b7f278008831f73cbea485db291464f12acb5d50d1bb0a428791
+- hash: sha256:10dc87d9e31218bd1895d79e3f6e6481bbcc620279f925ae1d96ed5753a5c845
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:96fd8f60b1460b6af3035d0835f2721e5dd0dcf49d2f39ca3f9992c0dac6605b
+- hash: sha256:0bbb58065328b7bdf6496c55f8224c47b7fa3a3dc2405ba20075551c3fec11db
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:c8df243054823b24389173c5e8c0ea2ef43fe9109b4a83e490426594a170a031
+- hash: sha256:c2f82370e1f27029370dce76f2cac2248bb080e4f925ed51506b37a940b87798
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:228a4009ba681ab87c71397158deae40f3cb415aba25e85024028420f80fcb4e
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:6554ce1fcf077f28fab44d59f677921befeb51fa219e9bf7699d57c0504def9e
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:28412ba59549a950152167e5e6c2578ad51b3a89df247b0da670158cb98f384e
+  rule_id: AST4
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
+- hash: sha256:97c85d0242b07d22ed1a6a869f9c3d01a09e854690810241e5442988223d17ed
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
-- hash: sha256:9e6267ec6f78c1c482062d3feb616f7772b54a32de8b9847fc9c0775d6bdbce5
+- hash: sha256:fb6d9cfc74c1c75e4f3e68aa16d546d7a5c10bd1d929b60c737a9cc2a7fc8df6
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
-- hash: sha256:d294cc379939b12f64aafe4693eaea8910192814afbf7ce4339b0af1cdfcc654
+- hash: sha256:0ebd5872be7c6938cb2359bf3116c988478ec2e5523adbfe2dd1533d4e745a2c
+  rule_id: E2
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
+- hash: sha256:00f2e337566cd78cde8c2758351897ef2e2663667630c8eb77039a5337d7c757
+  rule_id: E2
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
+- hash: sha256:5a40e797e748becddb3ea6f03b5351eb4b7a92f0ba9e38f568981a500bf8fb8f
+  rule_id: E2
+  file: scripts/test_config_guard.py
+  reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
+- hash: sha256:2bc87d389a46dc644b769e0e0851e2265f3f45a625f4f71a8bbed93369a762bd
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to point the CLI at a temp state folder; not shipped'
@@ -33,7 +61,7 @@ fingerprints:
   rule_id: PE3
   file: .githooks/pre-commit
   reason: 'Shared commit-guard scaffolding (not part of the skill); the flagged text is a secret-file name the hook blocks from commits'
-- hash: sha256:865e030bbd88f3dc54ce4d8223519345917cec693ea620c79253f418a147d94a
+- hash: sha256:296c03fb4be0563113ea81f12a1661bc6a0603eb18c360283fdabb06d7aaa8d9
   rule_id: SC2
   file: scripts/test_config_guard.py
   reason: 'Test fixture: a deliberately hostile hook command string that the tool must report; never executed'
