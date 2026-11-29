@@ -136,3 +136,7 @@ cd scripts && python -m unittest -v
 ```
 
 Tests build temp fixture repos, then assert the full lifecycle (`scan` moves nothing, `guard` quarantines, `approve` restores, re-`guard` leaves approved items alone, a changed file gets re-quarantined) plus edge cases: links, a pre-existing quarantine name, tampering between `guard` and `approve`, a damaged ledger, oversized or malformed config, secret handling, and hostile control characters.
+
+## License
+
+Released under the MIT License. See the [LICENSE](LICENSE) file.

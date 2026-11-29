@@ -1,5 +1,6 @@
 ---
 name: config-guard
+license: MIT
 description: Quarantine and explain repo-shipped Claude Code config before it loads. Use when the user clones/opens a new repo, installs a plugin/tool, or asks "is this safe to open", "scan this repo/plugin", "check this .mcp.json / .claude folder", or "what will this run". Blocks any .mcp.json or .claude/* by moving it aside, then produces a plain-English risk report; the block lifts only after the user approves.
 allowed-tools: Bash(python "$USERPROFILE/.claude/skills/config-guard/scripts/config_guard.py" scan:*), Bash(python "$USERPROFILE/.claude/skills/config-guard/scripts/config_guard.py" guard:*), Bash(python "$USERPROFILE/.claude/skills/config-guard/scripts/config_guard.py" status:*)
 disallowed-tools: WebFetch, WebSearch
