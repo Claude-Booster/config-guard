@@ -9,7 +9,8 @@ on:
 
 jobs:
   semgrep:
-    uses: fredman08/ci-workflows/.github/workflows/semgrep.yml@v1
+    # Pinned to the commit of ci-workflows tag v1. To bump: `gh api repos/fredman08/ci-workflows/git/ref/tags/<tag> --jq .object.sha` and replace the SHA and this comment.
+    uses: fredman08/ci-workflows/.github/workflows/semgrep.yml@7cc06cdeff1f0e2478ff59eed72bbfd2e14bd67a # v1
     with:
       soft-fail: true   # report-only by default; set false for a hard gate once the repo is clean
     # Optional:
