@@ -1,5 +1,5 @@
-# Runs the unit tests on Linux and Windows. Some tests create symlinks; they run on Linux
-# and are skipped on Windows runners, which cannot create symlinks without privileges.
+# Runs the unit tests on Linux and Windows. Tests that need an OS feature the runner lacks
+# (for example Windows junctions on Linux) skip themselves.
 name: Tests
 on:
   pull_request:
