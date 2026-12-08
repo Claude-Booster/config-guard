@@ -1,107 +1,109 @@
 # SkillSpector baseline for config-guard (accepted findings: the test harness and commit-guard scaffolding; see reasons).
 # Covers ONLY files outside the submitted skill set (SKILL.md, README.md, LICENSE, assets/*,
 # scripts/config_guard.py), which scan with 0 findings and no baseline.
-# Generated with SkillSpector 2.13.8 from a clean LF copy (`skillspector baseline <copy> --no-llm -o -`);
+# Generated with SkillSpector 2.13.9 from a clean LF copy (`skillspector baseline <copy> --no-llm -o -`);
 # the scanner applies it only when scanner_version matches the running version, so regenerate on upgrade.
 # Evidence-bound: regenerate/re-review after changing the flagged code.
+# Not covered by any baseline (scanner caveat, not a finding): SKILL.md lines 5, 12, 17, 22, 33, 35, 37 and 43 hit reference_missing
+# (install-rooted paths that cannot resolve inside the folder), so a whole-repo scan is reported as complete_with_caveats.
 # Use: skillspector scan . --baseline .skillspector-baseline.yaml
 version: 2
-scanner_version: 2.13.8
+scanner_version: 2.13.9
 rules: []
 fingerprints:
-- hash: sha256:9ec413c2b708533572a835cc73873caae6522baf2540c6ba0ae7326e0f2f52b6
+- hash: sha256:25b46eb7c2bb94c4b019f6c184168edbec63ce70c82ea8e227ffca2752c8a932
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:93500aabd57a89b33f67374a39a83e534378b294e594339cd265e13abe45cc68
+- hash: sha256:bc868b43d24af0f4969c7081424fdcb89401ab8591ab02aaae2a1d984881c127
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:785e4ed3654057ec8198e7e1732fb353e510e83125d5a8420369231740728ebd
+- hash: sha256:02cd9a27bb012d7516232b2650dd6c9187c25776fc251ee05382ecd401651aef
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:ea0543ae5d14bb1fbfbd55d2c8b0b247baad5d7e2e99c9f83b1eec593db57060
+- hash: sha256:f5605226f21252b21506b40b7815700adf28b3a91aa2325b86c16841f876f559
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:4e879ac5b05b58450b05c5eac218ea350dc7321fe80e72d0d0e1374f9474f0c8
+- hash: sha256:abeec954addd64bcb22ba3d68fcba9a86db7e2ffa2a5c6573e12d76840bd9c36
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:54992cd1b2495e45836e893c653f8d988d39fc026004d79997dcd6f24d9148f7
+- hash: sha256:e53cfa33bc2cf9f0ba33dfd0bd05f26572ef9dc77a914976077747025793716e
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:a4db5bd3e086f30d359777ed600c539c11c2d217b31649af2dd9acb454b56238
+- hash: sha256:56c33755a02531bd2c75b0be678c0cf2fbd9f40fbc3ad881698d50cb3387524f
   rule_id: AST4
   file: scripts/test_config_guard.py
   reason: 'Test harness: runs the CLI in a subprocess against temp fixture repos; not part of the shipped skill'
-- hash: sha256:1afd2c5b747f07ae0619e6f86051717021b8b6034da4e3843175d1264ceb4b02
+- hash: sha256:58ce2de703bd679a737a44256a8ae818c98160f890262833373d7444575764a8
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to set CONFIG_GUARD_HOME (and, in the protected-folder test, HOME/USERPROFILE) to paths inside its temp fixtures before running the CLI; not shipped'
-- hash: sha256:73b7abcf46f2f3ceba7609a2322102ebb1508a9f3f09ab9df6156a9232ae4e2d
+- hash: sha256:e40a69095fdb5acb46236311718e7ea98feff2bf0b3119c6f325df2b817cb0a9
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to set CONFIG_GUARD_HOME (and, in the protected-folder test, HOME/USERPROFILE) to paths inside its temp fixtures before running the CLI; not shipped'
-- hash: sha256:b2fa6e0e0d2e16169f015651637bda8c97f3b11b3e8f50a9aeb2203a996d2942
+- hash: sha256:2d3735e38f04d1dea7ea37b1a436c1ec6c69c20f43c11b7a15b6b877ccd7a85a
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to set CONFIG_GUARD_HOME (and, in the protected-folder test, HOME/USERPROFILE) to paths inside its temp fixtures before running the CLI; not shipped'
-- hash: sha256:eac3d80b69a13bdb90f247102ff5f09c85b50bddf405f50b20d52ac9e102a244
+- hash: sha256:6b1966fcc16f9ce74fde6d4f1623164554fa7072e08b5adc32bb0745e0173d8a
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to set CONFIG_GUARD_HOME (and, in the protected-folder test, HOME/USERPROFILE) to paths inside its temp fixtures before running the CLI; not shipped'
-- hash: sha256:495d3f35429d1f70a17162325f6285dfab53f1263bf99491553cf5c0a73ed374
+- hash: sha256:58b032ac5118c39a786ed223fa4ee884c9a0f578988dce3064271e8ab355ca1b
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to set CONFIG_GUARD_HOME (and, in the protected-folder test, HOME/USERPROFILE) to paths inside its temp fixtures before running the CLI; not shipped'
-- hash: sha256:995a44627fa7f6a3e0b1fac3e58c101726ce34bd6638bff3e7a7419a6b6b4daf
+- hash: sha256:1c9d8427f3684279e407f93a61b7b5a9dd9197932428ef5449787fd250fd5b98
   rule_id: E2
   file: scripts/test_config_guard.py
   reason: 'Test harness: copies the process environment only to set CONFIG_GUARD_HOME (and, in the protected-folder test, HOME/USERPROFILE) to paths inside its temp fixtures before running the CLI; not shipped'
-- hash: sha256:ada00aac281d1f5b9b180e0a697d7ebf82f6b4a845cdb0b6febffdf76fa309c8
+- hash: sha256:0c21552dfb616661fc145f3918b0c1fb07c2cbb749243db716fedf146d102766
   rule_id: PE3
   file: .githooks/pre-commit
   reason: 'Comment text only in shared commit-guard scaffolding (not part of the skill): explains that the secret scanner catches dotenv-style secrets; no credential file is read'
-- hash: sha256:68de85eaaa361856cdf635e7075033839a7495eb51e3eb462e38090dc065ee8f
+- hash: sha256:22e2f6d47302613ac78a490039f71b7880d2a04c45645cae3cb4d06cba599f3e
   rule_id: SC2
   file: scripts/test_config_guard.py
   reason: 'Test fixture: a deliberately hostile hook command string that the tool must report; never executed'
-- hash: sha256:9afa136798af02a911090cf0f41bd8711cb26ab4f4b0e798588e06da9b666a1c
+- hash: sha256:56c14937478cf0d784593fd2b87f3552972098aa908a0ad1e99f42e904f7a96b
   rule_id: SC9
   file: .githooks/commit-msg
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:5adbff0f65425305f82fd82f326b2e5bbdf5e065b1246cae1a5b7b53321ea98f
+- hash: sha256:0c4c644f10c0c26cf56f170a39705007fe326af0be0da1a5d79bf445294343ff
   rule_id: SC9
   file: .githooks/pre-commit
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:d8fe6f6026d4e1a0bae631d9586b8893aebad15c1efca816fd7f402c6b6aeef3
+- hash: sha256:3898ae0c1baacef46d108fc6169a07ce4b8f7cbc53a7b0e70b2239613429936b
   rule_id: SC9
   file: .githooks/pre-push
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:01d347ba41e10289886406f4d269f69de393c27e6695578588defbd5bfcfeac2
+- hash: sha256:a34635cf70e22eac1843b0487094443ba96afa71668b00bebfb2b9ce7c917539
   rule_id: SC9
   file: .githooks/setup-hooks.ps1
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:eb211353c9806f305ea4f69497e3fabce5d4a8739376264787ab455a8d51fba0
+- hash: sha256:55be986bfad4ea47735c63fff832d725251c96c7972814fc732c05aa50c46a3b
   rule_id: SC9
   file: .githooks/setup-hooks.sh
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:195f5b13c8c361d8398c16e2fd4cc167e030d35d2eecb4773645cbb47e33be48
+- hash: sha256:a5fdd4ddb0406be252993d41ac937f38cc45702f7ccfef4be597ce1be4639942
   rule_id: SC9
   file: .githooks/tag
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:8d9c4864ac95af95ea0d435a03af60c0a00e684803b5ce0dbc4523ba2aaea568
+- hash: sha256:da7dc6ab601740cf5b6caec4c83ec760b0c98b853beba159b9e578721b760f4a
   rule_id: SC9
   file: .githooks/test-hooks.sh
   reason: Shared commit-guard hook script (not part of the skill); flagged only for being a hook file
-- hash: sha256:34ffd12bef2ab9f197a5970b3bf0161bf3414b359b7159822c4db7a5834b63d4
+- hash: sha256:094a1c142f35fc9479626617a241acc67f3c39810c79174e56ca1bb4c6f84b77
   rule_id: TM2
   file: .githooks/test-hooks.sh
   reason: 'Shared commit-guard hook self-test (not part of the skill): deletes its own fixture file inside a mktemp throwaway repo; not chained tool abuse'
-- hash: sha256:5f657d48275a080cf1fe4093193fc7f7452b79292cce8c7d12b0442068d72039
+- hash: sha256:1cdfb829977749318f5bcc14c01a6006dd8fd68c744f0556655ae241151c6a86
   rule_id: TM1
   file: .github/workflows/verify.yml
   reason: Shared CI workflow comment explaining why server-side verification exists; it does not run that flag
